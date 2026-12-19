@@ -1,0 +1,206 @@
+{
+  "bundleid": "net.local.storage-alfred.ui",
+  "log": {
+    "level": "info",
+    "internal": true
+  },
+  "pulse": {
+    "src": "scripts/scan",
+    "interval": 10,
+    "intervalmode": "delay",
+    "now": true
+  },
+  "window": {
+    "title": "Storage",
+    "padding": 0,
+    "size": {
+      "width": 780,
+      "height": 540
+    },
+    "root": {
+      "type": "view",
+      "layout": "border",
+      "shortcuts": [
+        {
+          "shortcut": "⌘R",
+          "action": {
+            "type": "script",
+            "src": "scripts/scan",
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌘1",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "open",
+              "1"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌘2",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "open",
+              "2"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌘3",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "open",
+              "3"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌘4",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "open",
+              "4"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌘5",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "open",
+              "5"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌘6",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "open",
+              "6"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌥⌘1",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "eject",
+              "1"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌥⌘2",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "eject",
+              "2"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌥⌘3",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "eject",
+              "3"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌥⌘4",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "eject",
+              "4"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌥⌘5",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "eject",
+              "5"
+            ],
+            "async": true
+          }
+        },
+        {
+          "shortcut": "⌥⌘6",
+          "action": {
+            "type": "script",
+            "src": "scripts/act",
+            "args": [
+              "eject",
+              "6"
+            ],
+            "async": true
+          }
+        }
+      ],
+      "components": [
+        {
+          "type": "webkitview",
+          "id": "web",
+          "src": "storage.html",
+          "constraints": {
+            "region": "centre"
+          }
+        },
+        {
+          "type": "label",
+          "text": "⌘R Refresh    ⌘1–6 Open in Finder    ⌥⌘1–6 Eject",
+          "font": {
+            "size": 11
+          },
+          "colour": "secondaryLabelColor",
+          "textalign": "right",
+          "constraints": {
+            "region": "bottom",
+            "insets": {
+              "top": 4,
+              "right": 16,
+              "bottom": 8
+            }
+          }
+        }
+      ]
+    }
+  }
+}

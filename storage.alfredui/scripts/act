@@ -1,0 +1,4 @@
+#!/bin/bash
+# act open N | act eject N  (N = 1-based position in the list shown by the page)
+here="$(cd "$(dirname "$0")" && pwd)"
+exec /usr/bin/osascript -l JavaScript "$here/vol.js" "$1" "$2"

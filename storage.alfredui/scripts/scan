@@ -1,0 +1,13 @@
+#!/bin/bash
+# Writes the current volumes to data.js (read by storage.html). Prints nothing.
+here="$(cd "$(dirname "$0")" && pwd)"
+ui="$(dirname "$here")"
+osa="${OSASCRIPT:-/usr/bin/osascript}"
+if out=$("$osa" -l JavaScript "$here/vol.js" scan 2>&1) && [ -n "$out" ]; then
+  printf 'DATA=%s;\n' "$out" > "$ui/data.js.tmp"
+else
+  msg=$(printf '%s' "$out" | head -c 600 | tr '\n\r\t' '   ' | sed 's/\\/\\\\/g; s/"/\\"/g')
+  printf 'DATA={"error":"%s"};\n' "$msg" > "$ui/data.js.tmp"
+fi
+mv "$ui/data.js.tmp" "$ui/data.js"
+exit 0

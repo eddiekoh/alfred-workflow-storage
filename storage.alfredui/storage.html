@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#1c1c1e;--fg:#fff;--muted:#98989f;--card:#2c2c2e;--track:#3a3a3c;--blue:#0a84ff;--orange:#ff9f0a;--red:#ff453a;--green:#30d158}
+@media (prefers-color-scheme:light){:root{--bg:#f5f5f7;--fg:#1d1d1f;--muted:#6e6e73;--card:#e8e8ed;--track:#d1d1d6}}
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--fg);padding:28px 32px;overflow-y:auto}
+h2{font-size:13px;font-weight:600;color:var(--muted);margin:26px 0 10px;text-transform:uppercase;letter-spacing:.04em}h2:first-child{margin-top:0}
+.main{display:flex;align-items:center;gap:28px;background:var(--card);border-radius:18px;padding:22px 28px}
+.main .info{flex:1;min-width:0}.name{font-size:22px;font-weight:700}.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.nums{display:flex;gap:30px;margin-top:16px}.nums div{font-size:12px;color:var(--muted)}.nums b{display:block;font-size:20px;color:var(--fg);margin-top:2px}
+.bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;border-radius:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;position:relative}
+.card .top{display:flex;align-items:center;gap:10px}.card .nm{font-weight:600;font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key{font-size:11px;color:var(--muted);border:1px solid var(--track);border-radius:5px;padding:0 5px}
+.card .fmt{color:var(--muted);font-size:12px;margin-top:2px}.card .free{margin-top:10px;font-size:13px}.card .free b{font-size:15px}
+.empty{background:var(--card);border-radius:14px;padding:22px;text-align:center;color:var(--muted);font-size:14px}
+.err{color:var(--red)}svg text{fill:var(--fg)}
+</style></head><body><div id="app"><div class="empty">Scanning disks…</div></div>
+<script>
+const $=id=>document.getElementById(id);
+function size(b){const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1000&&i<4){b/=1000;i++}return (b>=100||i<3&&b>=10?b.toFixed(0):b.toFixed(1))+' '+u[i]}
+const col=p=>p>=90?'var(--red)':p>=75?'var(--orange)':'var(--blue)';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ring(p,c){const R=54,C=2*Math.PI*R;return `<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--track)" stroke-width="14"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(C*p/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 75 75)"/><text x="75" y="80" text-anchor="middle" font-size="30" font-weight="700">${Math.round(p)}%</text><text x="75" y="100" text-anchor="middle" font-size="12" style="fill:var(--muted)">used</text></svg>`}
+function render(D){
+ if(D.error)return `<div class="empty err">Could not read disks:<br>${esc(D.error)}</div>`;
+ const vols=D.volumes||[];let html='';
+ const idx=v=>vols.indexOf(v)+1;
+ const main=vols.find(v=>v.kind==='main');
+ if(main){const p=main.used/main.total*100,c=col(p);
+  html+=`<h2>This Mac</h2><div class="main">${ring(p,c)}<div class="info"><div class="name">${esc(main.name)} <span class="key">⌘1</span></div><div class="sub">${esc(main.format)}</div>
+  <div class="bar"><i style="width:${p.toFixed(1)}%;background:${c}"></i></div>
+  <div class="nums"><div>Available<b>${size(main.free)}</b></div><div>Used<b>${size(main.used)}</b></div><div>Capacity<b>${size(main.total)}</b></div></div></div></div>`}
+ const card=v=>{const p=v.used/v.total*100,c=col(p),i=idx(v);
+  return `<div class="card"><div class="top"><div class="nm">${esc(v.name)}</div>${i<=6?`<span class="key">⌘${i}</span>`:''}${v.ejectable&&i<=6?`<span class="key">⌥⌘${i} eject</span>`:''}</div>
+  <div class="fmt">${esc(v.format)}${v.kind==='network'?' · network':''}</div>
+  <div class="bar"><i style="width:${p.toFixed(1)}%;background:${c}"></i></div>
+  <div class="free"><b>${size(v.free)}</b> free of ${size(v.total)} · ${Math.round(p)}% used</div></div>`};
+ const internal=vols.filter(v=>v.kind==='internal'),ext=vols.filter(v=>v.kind==='external'),net=vols.filter(v=>v.kind==='network');
+ if(internal.length)html+=`<h2>Other internal disks</h2><div class="grid">${internal.map(card).join('')}</div>`;
+ html+=`<h2>External disks</h2>`+(ext.length?`<div class="grid">${ext.map(card).join('')}</div>`:`<div class="empty">No external disks connected</div>`);
+ if(net.length)html+=`<h2>Network volumes</h2><div class="grid">${net.map(card).join('')}</div>`;
+ return html}
+let last='';
+function poll(){window.DATA=null;const sc=document.createElement('script');
+ const next=()=>{sc.remove();setTimeout(poll,1000)};
+ sc.onload=()=>{if(window.DATA){const s=JSON.stringify(window.DATA);if(s!==last){last=s;const y=document.scrollingElement.scrollTop;$('app').innerHTML=render(window.DATA);document.scrollingElement.scrollTop=y}}next()};
+ sc.onerror=next;sc.src='data.js?'+Date.now();document.head.appendChild(sc)}
+poll();
+</script></body></html>
