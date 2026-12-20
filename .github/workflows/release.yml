@@ -4,6 +4,11 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create, e.g. v0.1.2"
+        required: true
 
 permissions:
   contents: write
@@ -11,16 +16,20 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Build .alfredworkflow
         run: |
           chmod +x storage.alfredui/scripts/*
-          zip -r "Storage-${GITHUB_REF_NAME}.alfredworkflow" info.plist icon.png storage.alfredui
+          zip -r "Storage-${TAG}.alfredworkflow" info.plist icon.png storage.alfredui
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          files: Storage-${{ github.ref_name }}.alfredworkflow
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          files: Storage-${{ env.TAG }}.alfredworkflow
           generate_release_notes: true
