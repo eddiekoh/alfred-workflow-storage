@@ -2,3 +2,5 @@
 __pycache__/
 *.pyc
 *.alfredworkflow
+storage.alfredui/data.js
+storage.alfredui/data.js.tmp

@@ -38,7 +38,7 @@
 				<key>argumenttype</key>
 				<integer>2</integer>
 				<key>keyword</key>
-				<string>storage</string>
+				<string>storage||disk</string>
 				<key>subtext</key>
 				<string>Disk usage of your Mac and external drives</string>
 				<key>text</key>
@@ -72,7 +72,7 @@
 		</dict>
 	</array>
 	<key>readme</key>
-	<string>Type storage. Shows used and free space for the Mac and every mounted external disk. ⌘R refreshes, ⌘1-6 open a volume in Finder, ⌥⌘1-6 eject it.</string>
+	<string>Type storage or disk. Shows used and free space for the Mac and every mounted external disk. ⌘R refreshes, ⌘1-6 open a volume in Finder, ⌥⌘1-6 eject it.</string>
 	<key>uidata</key>
 	<dict>
 		<key>5B645ABE-E496-43FF-A6A0-06D821140411</key>
@@ -91,7 +91,7 @@
 		</dict>
 	</dict>
 	<key>version</key>
-	<string>0.1.0</string>
+	<string>0.1.2</string>
 	<key>webaddress</key>
 	<string></string>
 </dict>

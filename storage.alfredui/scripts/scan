@@ -10,4 +10,7 @@ else
   printf 'DATA={"error":"%s"};\n' "$msg" > "$ui/data.js.tmp"
 fi
 mv "$ui/data.js.tmp" "$ui/data.js"
+# Resize the window to fit the content (applied by Alfred from stdout).
+h=$(sed -n 's/.*"height":\([0-9][0-9]*\).*/\1/p' "$ui/data.js" | head -1)
+[ -n "$h" ] && printf '{"window":{"resize":{"height":%s}}}' "$h"
 exit 0

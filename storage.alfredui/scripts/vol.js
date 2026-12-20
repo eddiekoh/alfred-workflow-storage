@@ -36,10 +36,20 @@ function volumes() {
   return list
 }
 
+// Window height that fits the page content (measured from storage.html's layout):
+// header + main card ≈ 272, a card row = 131px, each extra section header = 52px.
+function heightFor(list) {
+  const count = k => list.filter(v => v.kind === k).length
+  const rows = n => Math.ceil(n / 2) * 131 - 14
+  const ni = count("internal"), ne = count("external"), nn = count("network")
+  const content = 272 + (ne ? rows(ne) : 61) + (ni ? 52 + rows(ni) : 0) + (nn ? 52 + rows(nn) : 0)
+  return Math.max(380, Math.min(820, content + 56 + 28 + 8))
+}
+
 function run(argv) {
   const mode = argv[0]
   const list = volumes()
-  if (mode === "scan") return JSON.stringify({ ts: Date.now(), volumes: list })
+  if (mode === "scan") return JSON.stringify({ ts: Date.now(), height: heightFor(list), volumes: list })
   const v = list[Number(argv[1]) - 1]
   if (!v) return JSON.stringify({})
   if (mode === "open") return JSON.stringify({ open: { type: "file", src: v.path } })
