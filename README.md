@@ -20,3 +20,5 @@ The scripts in `storage.alfredui/scripts/` must stay executable (mode 755); the 
 `./dev.sh` builds `dist/Storage.alfredworkflow` and opens it (Alfred asks to import/replace).
 `./dev.sh --sync` copies the files straight into the already-installed workflow with no prompt (import it once first).
 `./dev.sh --build` only builds the zip.
+
+The icon artwork is in `logo.svg`. To regenerate the workflow's PNG on macOS, run `swift render-logo.swift icon.png`.
