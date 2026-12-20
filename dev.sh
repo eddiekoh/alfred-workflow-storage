@@ -2,7 +2,7 @@
 # Dev helper for this Alfred workflow.
 #
 #   ./dev.sh           build dist/<name>.alfredworkflow and open it (Alfred asks to import/replace)
-#   ./dev.sh --sync    copy the files straight into the already-installed workflow (no prompt)
+#   ./dev.sh --sync    copy the files (minus anything in .gitignore) straight into the already-installed workflow (no prompt)
 #   ./dev.sh --build   only build the .alfredworkflow into dist/
 #
 # --sync needs the workflow imported once first. It overwrites the installed copy, so don't
@@ -18,6 +18,17 @@ name=$(awk '/<key>name<\/key>/{getline; gsub(/.*<string>|<\/string>.*/,""); prin
 
 chmod +x "$ui"/scripts/* 2>/dev/null || true
 
+# Files that belong in the package: everything under info.plist, icon.png and the UI folder that
+# git doesn't ignore (.gitignore is respected). Falls back to all files outside a git checkout.
+package_files() {
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    git ls-files -co --exclude-standard -- info.plist icon.png "$ui"
+  else
+    find info.plist icon.png "$ui" -type f
+  fi | grep -v '\.DS_Store$' | while IFS= read -r f; do [ -e "$f" ] && echo "$f"; done
+}
+ignored_files() { git ls-files -o -i --exclude-standard 2>/dev/null || true; }
+
 if [ "$mode" = "--sync" ]; then
   root=$(defaults read com.runningwithcrayons.Alfred-Preferences syncfolder 2>/dev/null || true)
   root="${root/#\~/$HOME}"
@@ -30,7 +41,7 @@ if [ "$mode" = "--sync" ]; then
   done
   [ -n "$target" ] || { echo "Workflow $bundle is not installed in $prefs. Run ./dev.sh once to import it."; exit 1; }
   [ -x "$target/$ui/scripts/stop" ] && "$target/$ui/scripts/stop" >/dev/null 2>&1 || true
-  rsync -a --delete --exclude events.js --exclude data.js --exclude data.js.tmp --exclude .DS_Store \
+  ignored_files | rsync -a --delete --exclude-from=- --exclude .DS_Store \
     info.plist icon.png "$ui" "$target"/
   echo "Synced to $target"
   exit 0
@@ -39,6 +50,6 @@ fi
 mkdir -p dist
 out="dist/$name.alfredworkflow"
 rm -f "$out"
-zip -q -r -X "$out" info.plist icon.png "$ui" -x '*.DS_Store' "$ui/events.js" "$ui/data.js" "$ui/data.js.tmp"
+package_files | zip -q -X "$out" -@
 echo "Built $out"
 if [ "$mode" != "--build" ] && command -v open >/dev/null 2>&1; then open "$out"; fi
