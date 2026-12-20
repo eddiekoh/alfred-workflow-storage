@@ -1,55 +1,67 @@
 #!/bin/bash
 # Dev helper for this Alfred workflow.
 #
-#   ./dev.sh           build dist/<name>.alfredworkflow and open it (Alfred asks to import/replace)
-#   ./dev.sh --sync    copy the files (minus anything in .gitignore) straight into the already-installed workflow (no prompt)
+#   ./dev.sh           build dist/<Name>.alfredworkflow and open it (Alfred asks to import/replace)
+#   ./dev.sh --sync    copy the files into the already-installed workflow, no prompt
 #   ./dev.sh --build   only build the .alfredworkflow into dist/
 #
-# --sync needs the workflow imported once first. It overwrites the installed copy, so don't
-# edit the same workflow in Alfred's editor at the same time.
+# --sync needs the workflow imported once first. It overwrites files in the installed copy (it does not
+# delete files you removed), so don't edit the same workflow in Alfred's editor at the same time.
+# Files ignored by .gitignore are never packaged or synced.
 set -euo pipefail
 cd "$(dirname "$0")"
-
+repo="$PWD"
 mode="${1:-}"
-ui=$(ls -d ./*.alfredui | head -1 | sed 's#^\./##')
-bundle=$(awk '/<key>bundleid<\/key>/{getline; gsub(/.*<string>|<\/string>.*/,""); print; exit}' info.plist)
-name=$(awk '/<key>name<\/key>/{getline; gsub(/.*<string>|<\/string>.*/,""); print; exit}' info.plist | tr ' ' '-')
-[ -n "$ui" ] && [ -n "$bundle" ] || { echo "Run this from the workflow repo (needs info.plist and a *.alfredui folder)"; exit 1; }
 
-chmod +x "$ui"/scripts/* 2>/dev/null || true
+# The workflow folder is wherever info.plist lives.
+root=""
+for d in "" Workflow src; do [ -f "$repo/${d:+$d/}info.plist" ] && { root="$repo${d:+/$d}"; break; }; done
+[ -n "$root" ] || { echo "No info.plist found (looked in ., Workflow/, src/)"; exit 1; }
+plist_value() { awk -v k="<key>$1</key>" '$0 ~ k {getline; gsub(/.*<string>|<\/string>.*/,""); print; exit}' "$root/info.plist"; }
+bundle=$(plist_value bundleid)
+name=$(plist_value name | tr ' ' '-')
+[ -n "$bundle" ] || { echo "Could not read bundleid from $root/info.plist"; exit 1; }
+: "${name:=workflow}"
 
-# Files that belong in the package: everything under info.plist, icon.png and the UI folder that
-# git doesn't ignore (.gitignore is respected). Falls back to all files outside a git checkout.
+# Files that belong in the package: tracked + new files, minus .gitignore. At the repo root, repo-only
+# files (docs, CI, this script) are left out. Outside a git checkout, every file is included.
 package_files() {
-  if git rev-parse --git-dir >/dev/null 2>&1; then
-    git ls-files -co --exclude-standard -- info.plist icon.png "$ui"
-  else
-    find info.plist icon.png "$ui" -type f
-  fi | grep -v '\.DS_Store$' | while IFS= read -r f; do [ -e "$f" ] && echo "$f"; done
+  (
+    cd "$root"
+    if git rev-parse --git-dir >/dev/null 2>&1; then git ls-files -co --exclude-standard .; else find . -type f | sed 's#^\./##'; fi
+  ) | grep -v -E '(^|/)\.DS_Store$' | {
+    if [ "$root" = "$repo" ]; then
+      grep -v -E '^(\.github/|\.gitignore$|dist/|dev\.sh$|README|LICENSE|LICENCE|TODO$)'
+    else cat; fi
+  } | while IFS= read -r f; do [ -e "$root/$f" ] && echo "$f"; done
 }
-ignored_files() { git ls-files -o -i --exclude-standard 2>/dev/null || true; }
+
+# Files in a scripts/ folder must be executable or Alfred silently fails to run them.
+package_files | grep -E '(^|/)scripts/' | while IFS= read -r f; do
+  [ "$(head -c2 "$root/$f" 2>/dev/null)" = "#!" ] && chmod +x "$root/$f"
+done || true
+
+mkdir -p "$repo/dist"
+out="$repo/dist/$name.alfredworkflow"
+rm -f "$out"
+(cd "$root" && package_files | zip -q -X "$out" -@)
 
 if [ "$mode" = "--sync" ]; then
-  root=$(defaults read com.runningwithcrayons.Alfred-Preferences syncfolder 2>/dev/null || true)
-  root="${root/#\~/$HOME}"
-  [ -n "$root" ] || root="$HOME/Library/Application Support/Alfred"
-  prefs="${ALFRED_PREFS:-$root/Alfred.alfredpreferences}"
+  syncroot=$(defaults read com.runningwithcrayons.Alfred-Preferences syncfolder 2>/dev/null || true)
+  syncroot="${syncroot/#\~/$HOME}"
+  [ -n "$syncroot" ] || syncroot="$HOME/Library/Application Support/Alfred"
+  prefs="${ALFRED_PREFS:-$syncroot/Alfred.alfredpreferences}"
   target=""
   for plist in "$prefs"/workflows/*/info.plist; do
     [ -f "$plist" ] || continue
     if grep -qx "[[:space:]]*<string>$bundle</string>" "$plist"; then target=$(dirname "$plist"); break; fi
   done
   [ -n "$target" ] || { echo "Workflow $bundle is not installed in $prefs. Run ./dev.sh once to import it."; exit 1; }
-  [ -x "$target/$ui/scripts/stop" ] && "$target/$ui/scripts/stop" >/dev/null 2>&1 || true
-  ignored_files | rsync -a --delete --exclude-from=- --exclude .DS_Store \
-    info.plist icon.png "$ui" "$target"/
+  for stop in "$target"/*.alfredui/scripts/stop; do [ -x "$stop" ] && "$stop" >/dev/null 2>&1 || true; done
+  unzip -q -o "$out" -d "$target"
   echo "Synced to $target"
   exit 0
 fi
 
-mkdir -p dist
-out="dist/$name.alfredworkflow"
-rm -f "$out"
-package_files | zip -q -X "$out" -@
-echo "Built $out"
+echo "Built dist/$name.alfredworkflow"
 if [ "$mode" != "--build" ] && command -v open >/dev/null 2>&1; then open "$out"; fi
