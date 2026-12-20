@@ -14,3 +14,9 @@ Download the latest `.alfredworkflow` from [Releases](../../releases) and open i
 
 Push a tag such as `v0.1.2`; the GitHub Action builds and publishes `Storage-<tag>.alfredworkflow`.
 The scripts in `storage.alfredui/scripts/` must stay executable (mode 755); the workflow also `chmod`s them before zipping.
+
+## Development
+
+`./dev.sh` builds `dist/Storage.alfredworkflow` and opens it (Alfred asks to import/replace).
+`./dev.sh --sync` copies the files straight into the already-installed workflow with no prompt (import it once first).
+`./dev.sh --build` only builds the zip.

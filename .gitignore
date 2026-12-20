@@ -4,3 +4,4 @@ __pycache__/
 *.alfredworkflow
 storage.alfredui/data.js
 storage.alfredui/data.js.tmp
+dist/
